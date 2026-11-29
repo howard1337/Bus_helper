@@ -460,7 +460,7 @@
         script.onload=()=>window.TGOS?.TGLocateService ? resolve() : reject(new Error('TGOS 地點服務載入失敗，請檢查 APPID、APIKey 和授權網域。'));
         script.onerror=()=>reject(new Error('TGOS 地點服務載入失敗，請確認金鑰與授權網域。'));
         document.head.append(script);
-      });
+      }).catch((error)=>{tgosScriptPromise=null;loadedTgosCredentials=null;throw error;});
       return tgosScriptPromise;
     }
     async function locatePlace(which) {
@@ -509,7 +509,7 @@
       });
       searchResultsContainer.innerHTML=`<div class="search-results-head">直達公車 · ${sorted.length} 組（起終點站牌各步行約 10 分鐘內）</div>${sorted.map((bus)=>{
         const key=searchSelectionKey(bus),watching=watches.has(key),arrival=formatArrival(etaState.get(key));
-        const map=`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${bus.fromLat},${bus.fromLon}`)}&travelmode=walking`;
+        const map=`https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(`${originSelection.lat},${originSelection.lon}`)}&destination=${encodeURIComponent(`${bus.fromLat},${bus.fromLon}`)}&travelmode=walking`;
         return `<div class="bus-row"><span class="line-badge">${safe(bus.line)}</span><div class="bus-info"><div class="bus-stop">${safe(bus.fromStop)} → ${safe(bus.toStop)}</div><div class="walk">上車步行約 ${bus.walkMinutes} 分 · 下車後步行約 ${bus.toWalkMinutes} 分${watching&&arrival.sub?` · ${safe(arrival.sub)}`:''}</div></div><div class="eta ${watching&&['loading','error'].includes(etaState.get(key)?.kind)?etaState.get(key).kind:''}">${safe(watching?arrival.main:'—')}</div><div class="bus-actions"><button class="watch-button" data-search-watch="${safe(key)}" aria-pressed="${watching}">${watching?'追蹤中':'追蹤'}</button><a class="map-link" href="${map}" target="_blank" rel="noreferrer">步行 ↗</a></div><a class="arrival" href="https://atis.taipei.gov.tw/aspx/businfomation/presentinfo.aspx?ddlName=${encodeURIComponent(bus.line)}&lang=zh-Hant-TW&region=1" target="_blank" rel="noreferrer">官方 ↗</a></div>`;
       }).join('')}<p class="search-sort-note">排序依即時到站時間加上走到上車站的步行估算；未追蹤路線依上車步行時間排序。步行時間由直線距離推估，可能與實際道路不同。</p>`;
       searchResultsContainer.querySelectorAll('[data-search-watch]').forEach((button)=>button.addEventListener('click',()=>{
@@ -654,8 +654,8 @@
     });
     document.querySelector('#origin-locate').addEventListener('click',()=>locatePlace('origin'));
     document.querySelector('#destination-locate').addEventListener('click',()=>locatePlace('destination'));
-    document.querySelector('#origin-text').addEventListener('input',()=>{originSelection=null;document.querySelector('#origin-selected').textContent='';document.querySelector('#search-direct').disabled=true;});
-    document.querySelector('#destination-text').addEventListener('input',()=>{destinationSelection=null;document.querySelector('#destination-selected').textContent='';document.querySelector('#search-direct').disabled=true;});
+    document.querySelector('#origin-text').addEventListener('input',()=>{originSelection=null;document.querySelector('#origin-selected').textContent='';document.querySelector('#origin-choices').replaceChildren();searchResults=[];searchResultsContainer.replaceChildren();document.querySelector('#search-direct').disabled=true;updateStatus();});
+    document.querySelector('#destination-text').addEventListener('input',()=>{destinationSelection=null;document.querySelector('#destination-selected').textContent='';document.querySelector('#destination-choices').replaceChildren();searchResults=[];searchResultsContainer.replaceChildren();document.querySelector('#search-direct').disabled=true;updateStatus();});
     document.querySelector('#use-current-location').addEventListener('click',()=>{
       const message=document.querySelector('#search-message');
       if(!navigator.geolocation){message.textContent='此瀏覽器不支援目前位置。';return;}
