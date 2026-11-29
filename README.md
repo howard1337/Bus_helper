@@ -1,8 +1,8 @@
 # 西湖公車小幫手
 
-手機友善的小工具，列出西湖捷運站周邊往返美麗華、IKEA 內湖店與瑞光路站的直達候選路線。西湖端只使用捷運西湖站、基湖路口、西湖國中、內湖基湖路口、治磐新村等站牌。可分別追蹤去程或回程的路線號碼；只輪詢已追蹤的路線，收到新資料後更新 ETA，並把較快班次排前面。
+手機友善的小工具，列出西湖捷運站周邊往返美麗華、IKEA 內湖店與瑞光路站的直達候選路線。瑞光路清單只列出能依官方站序確認、在捷運西湖站、基湖路口或內湖基湖路口與瑞光路之間直達的路線。可分別追蹤去程或回程的路線號碼；只輪詢已追蹤的路線，收到新資料後更新 ETA，並把已追蹤且 ETA 較快的項目排前面。
 
-每個目的地卡片可獨立收合。上車站牌旁的「步行」連結會開啟 Google Maps，以目前位置為起點並顯示步行路線與時間。
+每個目的地卡片可獨立收合。瑞光路卡片列出 51 組去程與 42 組回程站牌搭乘組合；步行連結使用官方站牌座標，開啟 Google Maps 的步行路線。平日 8:25–8:30 標記依官方首末班營運時間估算，只代表路線可能營運，不保證該站的到站時刻。
 
 ## 開啟
 
@@ -43,6 +43,7 @@ TDX API 需會員金鑰。不要把 Client Secret 寫進程式碼、提交到版
 - TDX 動態資料更新說明：https://motc-ptx.gitbook.io/tdx-zi-liao-shi-yong-kui-hua-bao-dian/data_notice/public_transportation_data/bus_dynamic_data
 - 大臺北公車：https://ebus.gov.taipei/
 - 臺北市交通資訊無障礙網：https://atis.taipei.gov.tw/
+- 臺北市公車站牌與路線站序資料（每日更新）：https://tcgbusfs.blob.core.windows.net/blobbus/GetStop.gz、https://tcgbusfs.blob.core.windows.net/blobbus/GetRoute.gz
 - IKEA 內湖店交通資訊：https://www.ikea.com.tw/zh/store/nei-hu/info
 - `RouteDyna` 社群實作範例：https://github.com/Wangpoching/taipeiBusInfo
 
