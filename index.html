@@ -22,6 +22,9 @@
     .origin { display:flex; align-items:center; gap:12px; margin:22px 0 20px; padding:13px 15px; border-radius:16px; background:#e7eee4; font-weight:700; }
     .origin-icon { display:grid; place-items:center; width:34px; height:34px; border-radius:11px; background:#fffefa; color:var(--green); }
     .origin small { display:block; color:var(--muted); font-size:12px; font-weight:500; }
+    .origin-actions { display:flex; flex-wrap:wrap; gap:7px; margin-top:9px; }
+    .origin-actions button { border:1px solid #cbd8ce; border-radius:8px; padding:7px 9px; background:#fffefa; color:var(--green); font:inherit; font-size:11px; font-weight:750; cursor:pointer; }
+    .origin-location-status { margin-top:6px; color:var(--green); font-size:11px; font-weight:650; }
     .section-head { display:flex; justify-content:space-between; align-items:end; margin:25px 2px 10px; }
     .section-head h2 { font-size:15px; margin:0; }
     .section-head span { font-size:12px; color:var(--muted); }
@@ -125,7 +128,7 @@
     </div>
     <div class="refresh-bar"><span id="refresh-status"><strong>尚未連接即時資料</strong> · 選擇「追蹤」並設定資料連線</span><button id="refresh-now" class="refresh-button" type="button">立即更新</button></div>
     <section id="xihu-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-xihu">
-      <div class="origin"><span class="origin-icon">M</span><div>捷運西湖站附近<small>站牌：捷運西湖站、基湖路口、西湖國中、內湖基湖路口、治磐新村</small></div></div>
+      <div class="origin"><span class="origin-icon">M</span><div>捷運西湖站附近<small>站牌：捷運西湖站、基湖路口、西湖國中、內湖基湖路口、治磐新村</small><div class="origin-actions"><button id="xihu-use-location" type="button">使用目前位置估算步行</button><button id="xihu-clear-location" type="button" hidden>恢復原本估算</button></div><div id="xihu-location-status" class="origin-location-status" role="status" aria-live="polite"></div></div></div>
       <div class="section-head"><h2>常用路線</h2><span>只輪詢你追蹤的路線號碼</span></div>
       <section id="trips" class="trips" aria-label="常用路線"></section>
     </section>
@@ -327,6 +330,8 @@
     let pollRequested = false;
     let lastPollAt = 0;
     let searchResults = [];
+    let xihuLocation = null;
+    const xihuWalkOverrides = new Map();
     let originSelection = null;
     let destinationSelection = null;
     let busNetworkPromise = null;
@@ -334,7 +339,7 @@
     let loadedTgosCredentials = null;
     const zh = (value) => typeof value === 'string' ? value : (value?.Zh_tw ?? value?.En ?? '');
     const safe = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-    const walkingMapUrl = (bus) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(bus.fromLat && bus.fromLon ? `${bus.fromLat},${bus.fromLon}` : `${bus.fromStop}公車站，臺北市內湖區`)}&travelmode=walking`;
+    const walkingMapUrl = (bus) => `https://www.google.com/maps/dir/?api=1${xihuLocation ? `&origin=${encodeURIComponent(`${xihuLocation.lat},${xihuLocation.lon}`)}` : ''}&destination=${encodeURIComponent(bus.fromLat && bus.fromLon ? `${bus.fromLat},${bus.fromLon}` : `${bus.fromStop}公車站，臺北市內湖區`)}&travelmode=walking`;
     const selectionKey = (trip, direction, bus) => `${trip.id}|${direction}|${bus.line}|${bus.fromStop}|${bus.toStop}${bus.fromStopId ? `|${bus.fromStopId}` : ''}`;
     const readWatches = () => {
       try {
@@ -374,8 +379,8 @@
           const stateA = etaState.get(selectionKey(trip,selected,a));
           const stateB = etaState.get(selectionKey(trip,selected,b));
           const score = (bus,state) => state?.kind === 'eta'
-            ? {category:0,seconds:state.seconds + (bus.walkMinutes || 0) * 60 + (trip.id === 'ruiguang' && selected === 1 && bus.toStop === '捷運西湖站' ? 600 : 0)}
-            : {category:watches.has(selectionKey(trip,selected,bus)) ? 1 : 2,seconds:(bus.walkMinutes ?? Infinity) * 60 + (trip.id === 'ruiguang' && selected === 1 && bus.toStop === '捷運西湖站' ? 600 : 0)};
+            ? {category:0,seconds:state.seconds + (fixedWalkMinutes(trip,selected,bus) || 0) * 60 + (trip.id === 'ruiguang' && selected === 1 && bus.toStop === '捷運西湖站' ? 600 : 0)}
+            : {category:watches.has(selectionKey(trip,selected,bus)) ? 1 : 2,seconds:(fixedWalkMinutes(trip,selected,bus) ?? Infinity) * 60 + (trip.id === 'ruiguang' && selected === 1 && bus.toStop === '捷運西湖站' ? 600 : 0)};
           const scoreA = score(a,stateA); const scoreB = score(b,stateB);
           return scoreA.category - scoreB.category || scoreA.seconds - scoreB.seconds;
         });
@@ -383,11 +388,11 @@
         const excludedXihuCount = isRuiguangOutbound ? route.buses.filter((bus) => bus.fromStop === '捷運西湖站').length : 0;
         const visibleBuses = sortedBuses.filter((bus) => !excludedFromDefault(trip,selected,bus));
         const rows = visibleBuses.map((bus) => {
-          const key = selectionKey(trip,selected,bus); const watching = watches.has(key); const arrival = formatArrival(etaState.get(key));
+          const key = selectionKey(trip,selected,bus); const watching = watches.has(key); const arrival = formatArrival(etaState.get(key)); const walk = fixedWalkMinutes(trip,selected,bus);
           return `
           <div class="bus-row${bus.weekdayWindow ? ' window-service' : ''}">
             <span class="line-badge">${safe(bus.line)}</span>
-            <div class="bus-info"><div class="bus-stop">${safe(bus.fromStop)} → ${safe(bus.toStop)}</div>${bus.weekdayWindow ? '<span class="window-badge">平日 8:25–8:30 可能有班</span>' : ''}${trip.id === 'ruiguang' && selected === 1 && bus.toStop === '捷運西湖站' ? '<span class="risk-badge">排序加 10 分鐘風險緩衝</span>' : ''}<div class="walk">${bus.walkMinutes ? `步行約 ${bus.walkMinutes} 分 · ` : ''}${safe(bus.walk)}${watching && arrival.sub ? ` · ${safe(arrival.sub)}` : ''}</div></div>
+            <div class="bus-info"><div class="bus-stop">${safe(bus.fromStop)} → ${safe(bus.toStop)}</div>${bus.weekdayWindow ? '<span class="window-badge">平日 8:25–8:30 可能有班</span>' : ''}${trip.id === 'ruiguang' && selected === 1 && bus.toStop === '捷運西湖站' ? '<span class="risk-badge">排序加 10 分鐘風險緩衝</span>' : ''}<div class="walk">${walk ? `${xihuLocation ? '從目前位置步行' : '步行'}約 ${walk} 分 · ` : ''}${safe(bus.walk)}${watching && arrival.sub ? ` · ${safe(arrival.sub)}` : ''}</div></div>
             <div class="eta ${watching && ['loading','error'].includes(etaState.get(key)?.kind) ? etaState.get(key).kind : ''}">${safe(watching ? arrival.main : '—')}</div>
             <div class="bus-actions"><button class="watch-button" type="button" data-watch="${safe(key)}" aria-pressed="${watching}">${watching ? '追蹤中' : '追蹤'}</button><a class="map-link" href="${walkingMapUrl(bus)}" target="_blank" rel="noreferrer" aria-label="在 Google Maps 查看從目前位置步行到${safe(bus.fromStop)}公車站的路線和時間">步行 ↗</a></div>
             <a class="arrival" href="https://atis.taipei.gov.tw/aspx/businfomation/presentinfo.aspx?ddlName=${encodeURIComponent(bus.line)}&lang=zh-Hant-TW&region=1" target="_blank" rel="noreferrer" aria-label="在台北市官方頁面查看 ${safe(bus.line)} 動態">官方 ↗</a>
@@ -436,6 +441,36 @@
       return 6371000*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));
     };
     const walkMinutes = (meters) => Math.max(1,Math.ceil(meters*1.3/80));
+    const fixedWalkMinutes = (trip,direction,bus) => xihuWalkOverrides.get(selectionKey(trip,direction,bus)) ?? bus.walkMinutes;
+    async function estimateXihuWalkFromLocation() {
+      const status=document.querySelector('#xihu-location-status');
+      if(!navigator.geolocation){status.textContent='此瀏覽器不支援目前位置。';return;}
+      status.textContent='正在取得目前位置並估算步行時間…';
+      navigator.geolocation.getCurrentPosition(async ({coords})=>{
+        try {
+          const location={lat:coords.latitude,lon:coords.longitude};
+          const network=await loadNetwork();
+          const buses=trips.flatMap((trip)=>trip.directions.flatMap((route,direction)=>route.buses.map((bus)=>({trip,direction,bus}))));
+          xihuWalkOverrides.clear();
+          for(const {trip,direction,bus} of buses){
+            let stop=Number.isFinite(bus.fromLat)&&Number.isFinite(bus.fromLon)?{lat:bus.fromLat,lon:bus.fromLon}:null;
+            if(!stop){
+              const candidates=network.stops.filter((item)=>item[0]===bus.fromStop);
+              if(candidates.length){const nearest=candidates.reduce((best,item)=>{
+                const point={lat:item[1]/1e6,lon:item[2]/1e6};
+                return !best||distanceMeters(location,point)<best.distance?{point,distance:distanceMeters(location,point)}:best;
+              },null);stop=nearest.point;}
+            }
+            if(stop)xihuWalkOverrides.set(selectionKey(trip,direction,bus),walkMinutes(distanceMeters(location,stop)));
+          }
+          xihuLocation=location;
+          document.querySelector('#xihu-use-location').textContent='更新目前位置';
+          document.querySelector('#xihu-clear-location').hidden=false;
+          status.textContent=`已替 ${xihuWalkOverrides.size} 個上車選項估算步行；距離為直線推估，位置只留在此分頁。`;
+          render();
+        }catch(error){status.textContent=error.message||'無法載入站牌資料，請稍後重試。';}
+      },(error)=>{status.textContent=error.code===1?'你尚未允許位置存取。':'目前無法取得位置，請確認定位服務後重試。';},{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+    }
     function setPlace(which, place) {
       if (which === 'origin') originSelection=place; else destinationSelection=place;
       document.querySelector(`#${which}-selected`).textContent = `已選：${place.name}${place.current ? '（位置只在此裝置計算）' : ''}`;
@@ -654,6 +689,14 @@
     });
     document.querySelector('#origin-locate').addEventListener('click',()=>locatePlace('origin'));
     document.querySelector('#destination-locate').addEventListener('click',()=>locatePlace('destination'));
+    document.querySelector('#xihu-use-location').addEventListener('click',estimateXihuWalkFromLocation);
+    document.querySelector('#xihu-clear-location').addEventListener('click',()=>{
+      xihuLocation=null;xihuWalkOverrides.clear();
+      document.querySelector('#xihu-use-location').textContent='使用目前位置估算步行';
+      document.querySelector('#xihu-clear-location').hidden=true;
+      document.querySelector('#xihu-location-status').textContent='已恢復原本步行估算。';
+      render();
+    });
     document.querySelector('#origin-text').addEventListener('input',()=>{originSelection=null;document.querySelector('#origin-selected').textContent='';document.querySelector('#origin-choices').replaceChildren();searchResults=[];searchResultsContainer.replaceChildren();document.querySelector('#search-direct').disabled=true;updateStatus();});
     document.querySelector('#destination-text').addEventListener('input',()=>{destinationSelection=null;document.querySelector('#destination-selected').textContent='';document.querySelector('#destination-choices').replaceChildren();searchResults=[];searchResultsContainer.replaceChildren();document.querySelector('#search-direct').disabled=true;updateStatus();});
     document.querySelector('#use-current-location').addEventListener('click',()=>{
