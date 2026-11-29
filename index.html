@@ -25,6 +25,35 @@
     .section-head { display:flex; justify-content:space-between; align-items:end; margin:25px 2px 10px; }
     .section-head h2 { font-size:15px; margin:0; }
     .section-head span { font-size:12px; color:var(--muted); }
+    .app-tabs { display:flex; gap:4px; margin:20px 0 14px; padding:4px; border-radius:14px; background:#e9e8df; }
+    .app-tab { flex:1; border:0; border-radius:10px; padding:11px 8px; background:transparent; color:#617168; font:inherit; font-size:13px; font-weight:800; cursor:pointer; }
+    .app-tab[aria-selected="true"] { background:#fffefa; color:var(--green); box-shadow:0 1px 4px #20332918; }
+    .tab-panel[hidden] { display:none; }
+    .search-card { padding:16px; border:1px solid var(--line); border-radius:18px; background:var(--card); }
+    .search-card h2 { margin:0; font-size:19px; }
+    .search-help { margin:5px 0 12px; color:var(--muted); font-size:12px; }
+    .geo-settings { margin:0 0 14px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:#fbfaf5; }
+    .geo-settings summary { color:#5c7066; font-size:12px; font-weight:750; cursor:pointer; }
+    .geo-settings label,.place-field label { display:block; margin:10px 0 5px; color:#4f6159; font-size:12px; font-weight:750; }
+    .geo-settings input,.place-field input { width:100%; min-width:0; border:1px solid #d9ddd4; border-radius:10px; padding:11px 12px; background:#fff; color:var(--ink); font:inherit; font-size:14px; }
+    .geo-settings p { margin:8px 0 0; color:var(--muted); font-size:11px; }
+    .search-fields { display:grid; gap:12px; }
+    .place-field { min-width:0; padding:12px; border:1px solid var(--line); border-radius:14px; background:#fffefa; }
+    .place-field label { margin-top:0; }
+    .field-actions { display:flex; gap:7px; margin-top:7px; }
+    .field-actions button,.search-submit { border:1px solid #cbd8ce; border-radius:10px; padding:9px 11px; background:#f7fbf5; color:var(--green); font:inherit; font-size:12px; font-weight:750; cursor:pointer; }
+    .field-actions button.primary,.search-submit { border-color:var(--green); background:var(--green); color:white; }
+    .field-actions button:disabled,.search-submit:disabled { opacity:.5; cursor:not-allowed; }
+    .place-choice-list { display:grid; gap:6px; margin-top:9px; }
+    .place-choice { width:100%; border:1px solid #d9e1d5; border-radius:9px; padding:9px 10px; background:#f8fbf5; color:var(--ink); text-align:left; font:inherit; font-size:12px; cursor:pointer; }
+    .place-choice[aria-pressed="true"] { border-color:var(--green); background:#eaf3e8; }
+    .selected-place { min-height:17px; margin-top:7px; color:var(--green); font-size:11px; }
+    .search-submit { width:100%; margin-top:13px; padding:12px; font-size:14px; }
+    .search-message { min-height:20px; margin:10px 2px 0; color:var(--muted); font-size:12px; }
+    .search-results { margin-top:14px; }
+    .search-results-head { margin-bottom:8px; color:#50635a; font-size:12px; font-weight:750; }
+    .search-empty { padding:14px 2px; color:var(--muted); font-size:13px; }
+    .search-sort-note { margin:8px 2px; color:var(--muted); font-size:11px; }
     .trips { display:grid; gap:12px; }
     .trip { overflow:hidden; background:var(--card); border:1px solid var(--line); border-radius:20px; box-shadow:0 3px 12px #263b2910; }
     .trip-top { padding:17px 17px 12px; display:flex; justify-content:space-between; gap:10px; align-items:flex-start; }
@@ -78,7 +107,7 @@
     .note strong { color:#533f2a; }
     .source { margin:18px 2px 0; color:#89948d; font-size:11px; }
     .source a { color:#5c7666; }
-    @media (min-width:640px) { .shell { padding-top:34px; } .trips { grid-template-columns:1fr 1fr; } .trip:last-child { grid-column:1 / -1; } }
+    @media (min-width:640px) { .shell { padding-top:34px; } .trips { grid-template-columns:1fr 1fr; } .trip:last-child { grid-column:1 / -1; } .search-fields { grid-template-columns:1fr 1fr; } }
   </style>
 </head>
 <body>
@@ -90,10 +119,48 @@
     <div class="eyebrow">YOUR BUS, RIGHT NOW</div>
     <h1>現在去哪裡？</h1>
     <p class="intro">挑目的地，看看有哪些直達公車可搭。</p>
-    <div class="origin"><span class="origin-icon">M</span><div>捷運西湖站附近<small>站牌：捷運西湖站、基湖路口、西湖國中、內湖基湖路口、治磐新村</small></div></div>
+    <div class="app-tabs" role="tablist" aria-label="選擇公車功能">
+      <button id="tab-xihu" class="app-tab" type="button" role="tab" aria-selected="true" aria-controls="xihu-panel">西湖出發</button>
+      <button id="tab-anywhere" class="app-tab" type="button" role="tab" aria-selected="false" aria-controls="anywhere-panel">所有地點</button>
+    </div>
     <div class="refresh-bar"><span id="refresh-status"><strong>尚未連接即時資料</strong> · 選擇「追蹤」並設定資料連線</span><button id="refresh-now" class="refresh-button" type="button">立即更新</button></div>
-    <div class="section-head"><h2>常用路線</h2><span>只輪詢你追蹤的路線號碼</span></div>
-    <section id="trips" class="trips" aria-label="常用路線"></section>
+    <section id="xihu-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-xihu">
+      <div class="origin"><span class="origin-icon">M</span><div>捷運西湖站附近<small>站牌：捷運西湖站、基湖路口、西湖國中、內湖基湖路口、治磐新村</small></div></div>
+      <div class="section-head"><h2>常用路線</h2><span>只輪詢你追蹤的路線號碼</span></div>
+      <section id="trips" class="trips" aria-label="常用路線"></section>
+    </section>
+    <section id="anywhere-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-anywhere" hidden>
+      <div class="search-card">
+        <h2>任意起點到終點</h2>
+        <p class="search-help">查臺北市直達公車；兩端皆列入步行約 10 分鐘內的站牌。</p>
+        <details class="geo-settings">
+          <summary>設定 TGOS 地點搜尋</summary>
+          <label for="tgos-app-id">TGOS APPID</label><input id="tgos-app-id" autocomplete="off" spellcheck="false">
+          <label for="tgos-api-key">TGOS APIKey</label><input id="tgos-api-key" type="password" autocomplete="off">
+          <p>金鑰只留在目前分頁記憶體。使用前需在 TGOS 註冊，並允許網站網域；地址只在你按「搜尋地點」時送出。</p>
+          <p><a href="https://api.tgos.tw/TGOS_MAP_API/docs/site/web/Application" target="_blank" rel="noreferrer">TGOS 申請說明 ↗</a></p>
+        </details>
+        <div class="search-fields">
+          <div class="place-field">
+            <label for="origin-text">起點</label>
+            <input id="origin-text" autocomplete="street-address" placeholder="輸入地址或地標">
+            <div class="field-actions"><button id="origin-locate" type="button">搜尋起點</button><button id="use-current-location" class="primary" type="button">使用目前位置</button></div>
+            <div id="origin-choices" class="place-choice-list" aria-live="polite"></div>
+            <div id="origin-selected" class="selected-place"></div>
+          </div>
+          <div class="place-field">
+            <label for="destination-text">終點</label>
+            <input id="destination-text" autocomplete="street-address" placeholder="輸入地址或地標">
+            <div class="field-actions"><button id="destination-locate" type="button">搜尋終點</button></div>
+            <div id="destination-choices" class="place-choice-list" aria-live="polite"></div>
+            <div id="destination-selected" class="selected-place"></div>
+          </div>
+        </div>
+        <button id="search-direct" class="search-submit" type="button" disabled>找直達公車</button>
+        <div id="search-message" class="search-message" role="status" aria-live="polite"></div>
+      </div>
+      <div id="search-results" class="search-results" aria-live="polite"></div>
+    </section>
     <aside class="note"><strong>班次提醒依官方平日首末班資料估算路線在 8:25–8:30 有營運，並非該站保證到站時刻。</strong> 去程預設略過捷運西湖站上車選項，可手動展開。回程往捷運西湖站的路線排序加 10 分鐘塞車風險緩衝，但 ETA 顯示原始預估。其餘有即時 ETA 的路線依到站時間加步行時間排序；沒有 ETA 的路線排後面並依步行時間排序。步行分鐘數依你提供的地圖起點與 Google Maps 路徑估算，可能隨路線變動。每 10 秒只查詢你追蹤的公車路線；TDX 資料更新可能較慢，到站時間仍受車機回報與路況影響。</aside>
     <p class="source">資料參考：<a href="https://tdx.transportdata.tw/" target="_blank" rel="noreferrer">交通部 TDX</a>、<a href="https://ebus.gov.taipei/" target="_blank" rel="noreferrer">大臺北公車</a>、<a href="https://www.ikea.com.tw/zh/store/nei-hu/info" target="_blank" rel="noreferrer">IKEA 內湖店交通資訊</a>。</p>
   </main>
@@ -111,6 +178,8 @@
   <script>
     const API = 'https://tdx.transportdata.tw/api/basic/v2/Bus';
     const TOKEN_URL = 'https://tdx.transportdata.tw/auth/realms/TDXConnect/protocol/openid-connect/token';
+    const NETWORK_URL = 'bus-network.json.gz';
+    const TGOS_SCRIPT = 'https://api.tgos.tw/TGOS_API/tgos?ver=2&AppID=';
     const POLL_MS = 10_000;
     const WATCH_KEY = 'xihu-bus-watch-v1';
     const trips = [
@@ -243,6 +312,9 @@
 
     ];
     const container = document.querySelector('#trips');
+    const searchResultsContainer = document.querySelector('#search-results');
+    const xihuPanel = document.querySelector('#xihu-panel');
+    const anywherePanel = document.querySelector('#anywhere-panel');
     const modal = document.querySelector('#api-modal');
     const refreshStatus = document.querySelector('#refresh-status');
     const etaState = new Map();
@@ -254,6 +326,12 @@
     let polling = false;
     let pollRequested = false;
     let lastPollAt = 0;
+    let searchResults = [];
+    let originSelection = null;
+    let destinationSelection = null;
+    let busNetworkPromise = null;
+    let tgosScriptPromise = null;
+    let loadedTgosCredentials = null;
     const zh = (value) => typeof value === 'string' ? value : (value?.Zh_tw ?? value?.En ?? '');
     const safe = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const walkingMapUrl = (bus) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(bus.fromLat && bus.fromLon ? `${bus.fromLat},${bus.fromLon}` : `${bus.fromStop}公車站，臺北市內湖區`)}&travelmode=walking`;
@@ -276,9 +354,10 @@
     let showXihuStationOptions = false;
     const excludedFromDefault = (trip,direction,bus) => trip.id === 'ruiguang' && direction === 0 && bus.fromStop === '捷運西湖站' && !showXihuStationOptions;
     const dirIndex = (trip) => Number(sessionStorage.getItem(`direction-${trip.id}`) || 0);
-    const allWatchers = () => trips.flatMap((trip) => trip.directions.flatMap((route,direction) =>
+    const searchSelectionKey = (bus) => `anywhere|${bus.routeId}|${bus.direction}|${bus.fromIndex}|${bus.toIndex}`;
+    const allWatchers = () => [...trips.flatMap((trip) => trip.directions.flatMap((route,direction) =>
       route.buses.filter((bus) => watches.has(selectionKey(trip, direction, bus)) && !excludedFromDefault(trip,direction,bus)).map((bus) => ({trip, direction, bus, key:selectionKey(trip,direction,bus)}))
-    ));
+    )), ...searchResults.filter((bus) => watches.has(searchSelectionKey(bus))).map((bus) => ({trip:{id:'anywhere'},direction:bus.direction,bus,key:searchSelectionKey(bus)}))];
     const formatArrival = (state) => {
       if (!state) return {main:'未追蹤', sub:''};
       if (state.kind === 'loading') return {main:'查詢中', sub:''};
@@ -348,6 +427,125 @@
         if (watches.size && !credentials) openModal();
         if (credentials) schedulePoll(0);
       }));
+      renderSearchResults();
+    }
+    const distanceMeters = (a,b) => {
+      const rad = (x) => x * Math.PI / 180;
+      const p1=rad(a.lat), p2=rad(b.lat), dp=rad(b.lat-a.lat), dl=rad(b.lon-a.lon);
+      const h=Math.sin(dp/2)**2+Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;
+      return 6371000*2*Math.atan2(Math.sqrt(h),Math.sqrt(1-h));
+    };
+    const walkMinutes = (meters) => Math.max(1,Math.ceil(meters*1.3/80));
+    function setPlace(which, place) {
+      if (which === 'origin') originSelection=place; else destinationSelection=place;
+      document.querySelector(`#${which}-selected`).textContent = `已選：${place.name}${place.current ? '（位置只在此裝置計算）' : ''}`;
+      document.querySelector('#search-direct').disabled = !(originSelection && destinationSelection);
+    }
+    function loadNetwork() {
+      if (!busNetworkPromise) busNetworkPromise=fetch(NETWORK_URL,{cache:'force-cache'}).then(async (response) => {
+        if (!response.ok) throw new Error(`公車路網載入失敗（${response.status}）`);
+        if (!('DecompressionStream' in window)) throw new Error('此瀏覽器不支援路網資料解壓縮，請更新瀏覽器。');
+        const stream=response.body.pipeThrough(new DecompressionStream('gzip'));
+        return new Response(stream).json();
+      });
+      return busNetworkPromise;
+    }
+    function loadTgos(appId, apiKey) {
+      if (window.TGOS?.TGLocateService && loadedTgosCredentials === `${appId}|${apiKey}`) return Promise.resolve();
+      if (tgosScriptPromise && loadedTgosCredentials === `${appId}|${apiKey}`) return tgosScriptPromise;
+      loadedTgosCredentials=`${appId}|${apiKey}`;
+      tgosScriptPromise=new Promise((resolve,reject) => {
+        const script=document.createElement('script');
+        script.src=`${TGOS_SCRIPT}${encodeURIComponent(appId)}&APIKey=${encodeURIComponent(apiKey)}`;
+        script.onload=()=>window.TGOS?.TGLocateService ? resolve() : reject(new Error('TGOS 地點服務載入失敗，請檢查 APPID、APIKey 和授權網域。'));
+        script.onerror=()=>reject(new Error('TGOS 地點服務載入失敗，請確認金鑰與授權網域。'));
+        document.head.append(script);
+      });
+      return tgosScriptPromise;
+    }
+    async function locatePlace(which) {
+      const input=document.querySelector(`#${which}-text`);
+      const query=input.value.trim();
+      const choices=document.querySelector(`#${which}-choices`);
+      const appId=document.querySelector('#tgos-app-id').value.trim();
+      const apiKey=document.querySelector('#tgos-api-key').value.trim();
+      if (!query) { document.querySelector('#search-message').textContent='請先輸入地址或地標。'; return; }
+      if (!appId || !apiKey) { document.querySelector('#search-message').textContent='請先展開「設定 TGOS 地點搜尋」並輸入 APPID 與 APIKey。'; return; }
+      document.querySelector('#search-message').textContent='正在搜尋地點…'; choices.replaceChildren();
+      try {
+        await loadTgos(appId,apiKey);
+        const service=new window.TGOS.TGLocateService();
+        const locate=(field)=>new Promise((resolve)=>{
+          const request=new window.TGOS.TGLocatorRequest();request[field]=query;request.pageNumber=1;
+          service.locateWGS84(request,(items,status)=>resolve({items:items||[],status}));
+        });
+        const attempts=await Promise.all([locate('address'),locate('poi')]);
+        const valid=attempts.filter((result)=>result.status===window.TGOS.TGLocatorStatus.OK);
+        if(!valid.length)throw new Error('TGOS 拒絕或無法處理搜尋，請檢查 APPID、APIKey 與授權網域。');
+        const list=[...new Map(valid.flatMap((result)=>result.items).map((item)=>{
+          const loc=item.geometry?.location;return [`${loc?.x}|${loc?.y}`,item];
+        })).values()];
+        const places=list.map((item)=>{
+          const location=item.geometry?.location || item.location || item.geometry;
+          const lat=Number(location?.lat ?? location?.y),lon=Number(location?.lng ?? location?.lon ?? location?.x);
+          return {name:item.formattedAddress || item.poiName || item.name || query,lat,lon};
+        }).filter((item)=>Number.isFinite(item.lat)&&Number.isFinite(item.lon));
+        if (!places.length) { document.querySelector('#search-message').textContent='沒有找到符合的地點，試試更完整的地址或地標名稱。'; return; }
+        document.querySelector('#search-message').textContent=`找到 ${places.length} 個候選地點，請選擇正確位置。`;
+        places.slice(0,8).forEach((place,index)=>{
+          const button=document.createElement('button'); button.type='button'; button.className='place-choice'; button.textContent=place.name;
+          button.addEventListener('click',()=>{ setPlace(which,place); choices.querySelectorAll('button').forEach((item)=>item.setAttribute('aria-pressed','false')); button.setAttribute('aria-pressed','true'); }); choices.append(button);
+        });
+      } catch (error) { document.querySelector('#search-message').textContent=error.message || '地點搜尋失敗。'; }
+    }
+    function renderSearchResults() {
+      if (!searchResultsContainer) return;
+      if (!searchResults.length) { searchResultsContainer.innerHTML=''; return; }
+      const sorted=[...searchResults].sort((a,b)=>{
+        const sa=etaState.get(searchSelectionKey(a)),sb=etaState.get(searchSelectionKey(b));
+        const ca=sa?.kind==='eta'?0:watches.has(searchSelectionKey(a))?1:2, cb=sb?.kind==='eta'?0:watches.has(searchSelectionKey(b))?1:2;
+        const va=sa?.kind==='eta'?sa.seconds+a.walkMinutes*60:a.walkMinutes*60, vb=sb?.kind==='eta'?sb.seconds+b.walkMinutes*60:b.walkMinutes*60;
+        return ca-cb || va-vb;
+      });
+      searchResultsContainer.innerHTML=`<div class="search-results-head">直達公車 · ${sorted.length} 組（起終點站牌各步行約 10 分鐘內）</div>${sorted.map((bus)=>{
+        const key=searchSelectionKey(bus),watching=watches.has(key),arrival=formatArrival(etaState.get(key));
+        const map=`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${bus.fromLat},${bus.fromLon}`)}&travelmode=walking`;
+        return `<div class="bus-row"><span class="line-badge">${safe(bus.line)}</span><div class="bus-info"><div class="bus-stop">${safe(bus.fromStop)} → ${safe(bus.toStop)}</div><div class="walk">上車步行約 ${bus.walkMinutes} 分 · 下車後步行約 ${bus.toWalkMinutes} 分${watching&&arrival.sub?` · ${safe(arrival.sub)}`:''}</div></div><div class="eta ${watching&&['loading','error'].includes(etaState.get(key)?.kind)?etaState.get(key).kind:''}">${safe(watching?arrival.main:'—')}</div><div class="bus-actions"><button class="watch-button" data-search-watch="${safe(key)}" aria-pressed="${watching}">${watching?'追蹤中':'追蹤'}</button><a class="map-link" href="${map}" target="_blank" rel="noreferrer">步行 ↗</a></div><a class="arrival" href="https://atis.taipei.gov.tw/aspx/businfomation/presentinfo.aspx?ddlName=${encodeURIComponent(bus.line)}&lang=zh-Hant-TW&region=1" target="_blank" rel="noreferrer">官方 ↗</a></div>`;
+      }).join('')}<p class="search-sort-note">排序依即時到站時間加上走到上車站的步行估算；未追蹤路線依上車步行時間排序。步行時間由直線距離推估，可能與實際道路不同。</p>`;
+      searchResultsContainer.querySelectorAll('[data-search-watch]').forEach((button)=>button.addEventListener('click',()=>{
+        const key=button.dataset.searchWatch; if(watches.has(key))watches.delete(key);else watches.add(key);
+        localStorage.setItem(WATCH_KEY,JSON.stringify([...watches])); render();updateStatus();
+        if(watches.size&&!credentials)openModal(); if(credentials)schedulePoll(0);
+      }));
+    }
+    async function searchDirectBuses() {
+      const message=document.querySelector('#search-message'),results=searchResultsContainer;
+      if(!originSelection||!destinationSelection)return;
+      document.querySelector('#search-direct').disabled=true; message.textContent='正在整理直達路線…';results.innerHTML='';
+      try {
+        const network=await loadNetwork();
+        const near=(point)=>network.stops.map((stop,index)=>({stop,index,meters:distanceMeters(point,{lat:stop[1]/1e6,lon:stop[2]/1e6})})).filter((x)=>x.meters<=620).map((x)=>({...x,minutes:walkMinutes(x.meters)}));
+        const origins=near(originSelection),destinations=near(destinationSelection),destByIndex=new Map(destinations.map((x)=>[x.index,x]));
+        const matches=[];
+        for(const [line,routeId,direction,indices] of network.routes){
+          let best=null;
+          for(let fromIndex=0;fromIndex<indices.length;fromIndex++){
+            const origin=origins.find((x)=>x.index===indices[fromIndex]);if(!origin)continue;
+            for(let toIndex=fromIndex+1;toIndex<indices.length;toIndex++){
+              const dest=destByIndex.get(indices[toIndex]);if(!dest)continue;
+              const score=origin.minutes+dest.minutes;
+              if(!best||score<best.score)best={origin,dest,fromIndex,toIndex,score};
+            }
+          }
+          if(best)matches.push({line,routeId,direction,fromIndex:best.fromIndex,toIndex:best.toIndex,fromStop:best.origin.stop[0],toStop:best.dest.stop[0],fromStopId:best.origin.stop[3],toStopId:best.dest.stop[3],fromLat:best.origin.stop[1]/1e6,fromLon:best.origin.stop[2]/1e6,toLat:best.dest.stop[1]/1e6,toLon:best.dest.stop[2]/1e6,walkMinutes:best.origin.minutes,toWalkMinutes:best.dest.minutes});
+        }
+        searchResults=matches;
+        for(const bus of matches)if(!watches.has(searchSelectionKey(bus)))etaState.delete(searchSelectionKey(bus));
+        renderSearchResults();
+        message.textContent=matches.length?`找到 ${matches.length} 組可搭直達公車。選擇「追蹤」即可每 10 秒更新該路線。`:'附近 10 分鐘步行範圍內沒有找到可直達的路線。';
+        updateStatus(); if(credentials&&allWatchers().length)schedulePoll(0);
+      }catch(error){message.textContent=error.message||'公車路網搜尋失敗。';}
+      finally{document.querySelector('#search-direct').disabled=!(originSelection&&destinationSelection);}
     }
     function openModal() { modal.classList.add('open'); document.querySelector('#api-error').textContent = ''; }
     function closeModal() { modal.classList.remove('open'); document.querySelector('#api-form').reset(); }
@@ -446,6 +644,28 @@
       pollTimer = setTimeout(pollOnce,delay);
     }
     document.querySelector('#settings-open').addEventListener('click',openModal);
+    document.querySelector('#tab-xihu').addEventListener('click',()=>{
+      document.querySelector('#tab-xihu').setAttribute('aria-selected','true');document.querySelector('#tab-anywhere').setAttribute('aria-selected','false');
+      xihuPanel.hidden=false;anywherePanel.hidden=true;
+    });
+    document.querySelector('#tab-anywhere').addEventListener('click',()=>{
+      document.querySelector('#tab-xihu').setAttribute('aria-selected','false');document.querySelector('#tab-anywhere').setAttribute('aria-selected','true');
+      xihuPanel.hidden=true;anywherePanel.hidden=false;
+    });
+    document.querySelector('#origin-locate').addEventListener('click',()=>locatePlace('origin'));
+    document.querySelector('#destination-locate').addEventListener('click',()=>locatePlace('destination'));
+    document.querySelector('#origin-text').addEventListener('input',()=>{originSelection=null;document.querySelector('#origin-selected').textContent='';document.querySelector('#search-direct').disabled=true;});
+    document.querySelector('#destination-text').addEventListener('input',()=>{destinationSelection=null;document.querySelector('#destination-selected').textContent='';document.querySelector('#search-direct').disabled=true;});
+    document.querySelector('#use-current-location').addEventListener('click',()=>{
+      const message=document.querySelector('#search-message');
+      if(!navigator.geolocation){message.textContent='此瀏覽器不支援目前位置。';return;}
+      message.textContent='正在取得目前位置…';
+      navigator.geolocation.getCurrentPosition(({coords})=>{
+        const place={name:'目前位置',lat:coords.latitude,lon:coords.longitude,current:true};
+        document.querySelector('#origin-text').value=place.name;document.querySelector('#origin-choices').replaceChildren();setPlace('origin',place);message.textContent='位置已在此裝置取得，座標不會送到 TDX。';
+      },(error)=>{message.textContent=error.code===1?'你尚未允許位置存取。':'目前無法取得位置，請確認定位服務後重試。';},{enableHighAccuracy:true,timeout:15000,maximumAge:30000});
+    });
+    document.querySelector('#search-direct').addEventListener('click',searchDirectBuses);
     document.querySelector('#settings-cancel').addEventListener('click',closeModal);
     modal.addEventListener('click',(event) => { if (event.target === modal) closeModal(); });
     document.querySelector('#refresh-now').addEventListener('click',() => credentials ? schedulePoll(0) : openModal());
