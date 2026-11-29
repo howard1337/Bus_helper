@@ -30,7 +30,9 @@
     .trip-top { padding:17px 17px 12px; display:flex; justify-content:space-between; gap:10px; align-items:flex-start; }
     .trip-title { font-size:18px; font-weight:800; letter-spacing:-.02em; }
     .trip-subtitle { margin-top:3px; color:var(--muted); font-size:12px; }
+    .trip-top-actions { display:flex; align-items:center; gap:8px; flex:none; }
     .place-icon { width:38px; height:38px; border-radius:13px; display:grid; place-items:center; flex:none; background:#f1f3e7; color:#547448; font-size:18px; }
+    .collapse-button { border:1px solid var(--line); border-radius:10px; padding:8px 10px; background:#fffefa; color:#53665d; font:inherit; font-size:11px; font-weight:750; cursor:pointer; }
     .direction-switch { margin:0 17px 12px; display:flex; background:#f0efe9; border-radius:12px; padding:3px; }
     .direction-switch button { flex:1; border:0; border-radius:9px; padding:9px 8px; background:transparent; color:#66756f; font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
     .direction-switch button[aria-pressed="true"] { color:var(--ink); background:white; box-shadow:0 1px 4px #20332918; }
@@ -49,7 +51,8 @@
     .arrival { display:block; padding:7px 9px; border:1px solid #cbd8ce; border-radius:10px; color:var(--green); text-decoration:none; font-size:11px; font-weight:750; white-space:nowrap; }
     .watch-button { border:1px solid var(--line); border-radius:10px; padding:7px 9px; background:white; color:#738079; font:inherit; font-size:11px; font-weight:750; white-space:nowrap; cursor:pointer; }
     .watch-button[aria-pressed="true"] { background:#eaf3e8; border-color:#c2d5c2; color:var(--green); }
-    .watch-button { grid-column:2; grid-row:2; justify-self:start; }
+    .bus-actions { grid-column:2; grid-row:2; justify-self:start; display:flex; align-items:center; gap:6px; min-width:0; }
+    .map-link { display:block; padding:7px 9px; border:1px solid #cbd8ce; border-radius:10px; color:var(--green); background:#f7fbf5; text-decoration:none; font-size:11px; font-weight:750; white-space:nowrap; }
     .arrival { grid-column:3; grid-row:2; justify-self:end; }
     .eta { grid-column:3; grid-row:1; color:var(--green); font-size:13px; font-weight:850; min-width:62px; text-align:right; }
     .eta.pending,.eta.error { color:#9b6a40; font-size:11px; font-weight:700; }
@@ -83,7 +86,7 @@
     <div class="eyebrow">YOUR BUS, RIGHT NOW</div>
     <h1>現在去哪裡？</h1>
     <p class="intro">挑目的地，看看有哪些直達公車可搭。</p>
-    <div class="origin"><span class="origin-icon">M</span><div>捷運西湖站<small>起點附近站牌 · 目的地步行約 10 分鐘內</small></div></div>
+    <div class="origin"><span class="origin-icon">M</span><div>捷運西湖站附近<small>站牌：捷運西湖站、基湖路口、西湖國中、內湖基湖路口、治磐新村</small></div></div>
     <div class="refresh-bar"><span id="refresh-status"><strong>尚未連接即時資料</strong> · 選擇「追蹤」並設定資料連線</span><button id="refresh-now" class="refresh-button" type="button">立即更新</button></div>
     <div class="section-head"><h2>常用路線</h2><span>只輪詢你追蹤的路線號碼</span></div>
     <section id="trips" class="trips" aria-label="常用路線"></section>
@@ -110,33 +113,35 @@
       {
         id: 'miramar', title: '美麗華', subtitle: '美麗華百樂園', icon: '✦',
         directions: [
-          { from: '捷運西湖站', to: '美麗華', buses: [
-            { line:'28', fromStop:'捷運西湖站', toStop:'美麗華', walk:'站牌就在站旁' }, { line:'287區', fromStop:'捷運西湖站', toStop:'美麗華', walk:'站牌就在站旁' }, { line:'620', fromStop:'捷運西湖站', toStop:'美麗華', walk:'站牌就在站旁' }, { line:'內湖幹線', fromStop:'捷運西湖站', toStop:'美麗華', walk:'站牌就在站旁' }
+          { from: '西湖站周邊', to: '美麗華', buses: [
+            { line:'28', fromStop:'捷運西湖站', toStop:'美麗華', walk:'捷運西湖站上車' }, { line:'287區', fromStop:'捷運西湖站', toStop:'美麗華', walk:'捷運西湖站上車' }, { line:'620', fromStop:'捷運西湖站', toStop:'美麗華', walk:'捷運西湖站上車' }, { line:'內湖幹線', fromStop:'捷運西湖站', toStop:'美麗華', walk:'捷運西湖站上車' },
+            { line:'28', fromStop:'治磐新村', toStop:'美麗華', walk:'治磐新村上車' }, { line:'222', fromStop:'治磐新村', toStop:'美麗華', walk:'治磐新村上車' }, { line:'287區', fromStop:'治磐新村', toStop:'美麗華', walk:'治磐新村上車' }, { line:'620', fromStop:'治磐新村', toStop:'美麗華', walk:'治磐新村上車' }, { line:'681', fromStop:'治磐新村', toStop:'美麗華', walk:'治磐新村上車' }, { line:'683', fromStop:'治磐新村', toStop:'美麗華', walk:'治磐新村上車' }, { line:'902', fromStop:'治磐新村', toStop:'美麗華', walk:'治磐新村上車' }, { line:'955', fromStop:'治磐新村', toStop:'美麗華', walk:'治磐新村上車' }, { line:'內湖幹線', fromStop:'治磐新村', toStop:'美麗華', walk:'治磐新村上車' }
           ]},
-          { from: '美麗華', to: '捷運西湖站', buses: [
-            { line:'28', fromStop:'美麗華', toStop:'捷運西湖站', walk:'站牌就在站旁' }, { line:'287區', fromStop:'美麗華', toStop:'捷運西湖站', walk:'站牌就在站旁' }, { line:'620', fromStop:'美麗華', toStop:'捷運西湖站', walk:'站牌就在站旁' }, { line:'內湖幹線', fromStop:'美麗華', toStop:'捷運西湖站', walk:'站牌就在站旁' }
+          { from: '美麗華', to: '西湖站周邊', buses: [
+            { line:'28', fromStop:'美麗華', toStop:'捷運西湖站', walk:'捷運西湖站下車' }, { line:'287區', fromStop:'美麗華', toStop:'捷運西湖站', walk:'捷運西湖站下車' }, { line:'620', fromStop:'美麗華', toStop:'捷運西湖站', walk:'捷運西湖站下車' }, { line:'內湖幹線', fromStop:'美麗華', toStop:'捷運西湖站', walk:'捷運西湖站下車' },
+            { line:'28', fromStop:'美麗華', toStop:'治磐新村', walk:'治磐新村下車' }, { line:'222', fromStop:'美麗華', toStop:'治磐新村', walk:'治磐新村下車' }, { line:'287區', fromStop:'美麗華', toStop:'治磐新村', walk:'治磐新村下車' }, { line:'620', fromStop:'美麗華', toStop:'治磐新村', walk:'治磐新村下車' }, { line:'681', fromStop:'美麗華', toStop:'治磐新村', walk:'治磐新村下車' }, { line:'683', fromStop:'美麗華', toStop:'治磐新村', walk:'治磐新村下車' }, { line:'902', fromStop:'美麗華', toStop:'治磐新村', walk:'治磐新村下車' }, { line:'955', fromStop:'美麗華', toStop:'治磐新村', walk:'治磐新村下車' }, { line:'內湖幹線', fromStop:'美麗華', toStop:'治磐新村', walk:'治磐新村下車' }
           ]}
         ]
       },
       {
         id: 'ikea', title: 'IKEA 內湖店', subtitle: '舊宗路一段 128 號', icon: '⌂',
         directions: [
-          { from: '捷運西湖站附近', to: 'IKEA 內湖店', buses: [
-            { line:'552', fromStop:'西湖圖書館(湖光教會)', toStop:'新湖一路口', walk:'步行約 8 分鐘至上車站' }, { line:'950', fromStop:'捷運西湖站', toStop:'新湖一路口', walk:'站牌就在站旁' }
+          { from: '西湖站周邊', to: 'IKEA 內湖店', buses: [
+            { line:'552', fromStop:'基湖路口', toStop:'新湖一路口', walk:'基湖路口上車' }, { line:'950', fromStop:'捷運西湖站', toStop:'新湖一路口', walk:'捷運西湖站上車' }
           ]},
-          { from: 'IKEA 內湖店', to: '捷運西湖站附近', buses: [
-            { line:'552', fromStop:'新湖一路口', toStop:'西湖圖書館(湖光教會)', walk:'下車後步行約 8 分鐘' }, { line:'950', fromStop:'新湖一路口', toStop:'捷運西湖站', walk:'下車即到捷運站' }
+          { from: 'IKEA 內湖店', to: '西湖站周邊', buses: [
+            { line:'552', fromStop:'新湖一路口', toStop:'基湖路口', walk:'基湖路口下車' }, { line:'950', fromStop:'新湖一路口', toStop:'捷運西湖站', walk:'捷運西湖站下車' }
           ]}
         ]
       },
       {
         id: 'ruiguang', title: '瑞光路站', subtitle: '瑞光路沿線', icon: '↗',
         directions: [
-          { from: '捷運西湖站附近', to: '瑞光路站', buses: [
-            { line:'552', fromStop:'西湖圖書館(湖光教會)', toStop:'瑞光路', walk:'步行約 8 分鐘至上車站' }, { line:'950', fromStop:'捷運西湖站', toStop:'瑞光路', walk:'站牌就在站旁' }, { line:'藍26', fromStop:'捷運西湖站', toStop:'瑞光路', walk:'站牌就在站旁' }, { line:'內湖幹線', fromStop:'捷運西湖站', toStop:'瑞光路', walk:'站牌就在站旁' }
+          { from: '西湖站周邊', to: '瑞光路站', buses: [
+            { line:'552', fromStop:'基湖路口', toStop:'瑞光路', walk:'基湖路口上車' }, { line:'950', fromStop:'捷運西湖站', toStop:'瑞光路', walk:'捷運西湖站上車' }, { line:'藍26', fromStop:'治磐新村', toStop:'瑞光路', walk:'治磐新村上車' }, { line:'內湖幹線', fromStop:'治磐新村', toStop:'瑞光路', walk:'治磐新村上車' }
           ]},
-          { from: '瑞光路站', to: '捷運西湖站附近', buses: [
-            { line:'552', fromStop:'瑞光路', toStop:'西湖圖書館(湖光教會)', walk:'下車後步行約 8 分鐘' }, { line:'950', fromStop:'瑞光路', toStop:'捷運西湖站', walk:'下車即到捷運站' }, { line:'藍26', fromStop:'瑞光路', toStop:'捷運西湖站', walk:'下車即到捷運站' }, { line:'內湖幹線', fromStop:'瑞光路', toStop:'捷運西湖站', walk:'下車即到捷運站' }
+          { from: '瑞光路站', to: '西湖站周邊', buses: [
+            { line:'552', fromStop:'瑞光路', toStop:'基湖路口', walk:'基湖路口下車' }, { line:'950', fromStop:'瑞光路', toStop:'捷運西湖站', walk:'捷運西湖站下車' }, { line:'藍26', fromStop:'瑞光路', toStop:'治磐新村', walk:'治磐新村下車' }, { line:'內湖幹線', fromStop:'瑞光路', toStop:'治磐新村', walk:'治磐新村下車' }
           ]}
         ]
       }
@@ -155,9 +160,11 @@
     let lastPollAt = 0;
     const zh = (value) => typeof value === 'string' ? value : (value?.Zh_tw ?? value?.En ?? '');
     const safe = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const walkingMapUrl = (stop) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${stop}公車站，臺北市內湖區`)}&travelmode=walking`;
     const selectionKey = (trip, direction, bus) => `${trip.id}|${direction}|${bus.line}|${bus.fromStop}|${bus.toStop}`;
     const readWatches = () => { try { return new Set(JSON.parse(localStorage.getItem(WATCH_KEY) || '[]')); } catch { return new Set(); } };
     const watches = readWatches();
+    const collapsedTrips = new Set();
     const dirIndex = (trip) => Number(sessionStorage.getItem(`direction-${trip.id}`) || 0);
     const allWatchers = () => trips.flatMap((trip) => trip.directions.flatMap((route,direction) =>
       route.buses.filter((bus) => watches.has(selectionKey(trip, direction, bus))).map((bus) => ({trip, direction, bus, key:selectionKey(trip,direction,bus)}))
@@ -173,6 +180,7 @@
       container.innerHTML = trips.map((trip) => {
         const selected = dirIndex(trip);
         const route = trip.directions[selected];
+        const collapsed = collapsedTrips.has(trip.id);
         const sortedBuses = [...route.buses].sort((a,b) => {
           const wa = watches.has(selectionKey(trip,selected,a)); const wb = watches.has(selectionKey(trip,selected,b));
           if (wa !== wb) return wa ? -1 : 1;
@@ -186,20 +194,27 @@
             <span class="line-badge">${safe(bus.line)}</span>
             <div class="bus-info"><div class="bus-stop">${safe(bus.fromStop)} → ${safe(bus.toStop)}</div><div class="walk">${safe(bus.walk)}${watching && arrival.sub ? ` · ${safe(arrival.sub)}` : ''}</div></div>
             <div class="eta ${watching && ['loading','error'].includes(etaState.get(key)?.kind) ? etaState.get(key).kind : ''}">${safe(watching ? arrival.main : '—')}</div>
-            <button class="watch-button" type="button" data-watch="${safe(key)}" aria-pressed="${watching}">${watching ? '追蹤中' : '追蹤'}</button>
+            <div class="bus-actions"><button class="watch-button" type="button" data-watch="${safe(key)}" aria-pressed="${watching}">${watching ? '追蹤中' : '追蹤'}</button><a class="map-link" href="${walkingMapUrl(bus.fromStop)}" target="_blank" rel="noreferrer" aria-label="在 Google Maps 查看從目前位置步行到${safe(bus.fromStop)}公車站的路線和時間">步行 ↗</a></div>
             <a class="arrival" href="https://atis.taipei.gov.tw/aspx/businfomation/presentinfo.aspx?ddlName=${encodeURIComponent(bus.line)}&lang=zh-Hant-TW&region=1" target="_blank" rel="noreferrer" aria-label="在台北市官方頁面查看 ${safe(bus.line)} 動態">官方 ↗</a>
           </div>`;
         }).join('');
         return `<article class="trip">
-          <div class="trip-top"><div><div class="trip-title">${trip.title}</div><div class="trip-subtitle">${trip.subtitle}</div></div><div class="place-icon">${trip.icon}</div></div>
+          <div class="trip-top"><div><div class="trip-title">${trip.title}</div><div class="trip-subtitle">${trip.subtitle}</div></div><div class="trip-top-actions"><div class="place-icon" aria-hidden="true">${trip.icon}</div><button class="collapse-button" type="button" data-collapse="${safe(trip.id)}" aria-expanded="${!collapsed}" aria-controls="trip-content-${safe(trip.id)}">${collapsed ? '展開⌄' : '收合⌃'}</button></div></div>
+          <div id="trip-content-${safe(trip.id)}"${collapsed ? ' hidden' : ''}>
           <div class="direction-switch" role="group" aria-label="選擇 ${trip.title} 方向">
             <button type="button" data-trip="${trip.id}" data-direction="0" aria-pressed="${selected === 0}">去程　→</button>
             <button type="button" data-trip="${trip.id}" data-direction="1" aria-pressed="${selected === 1}">←　回程</button>
           </div>
           <div class="search-route"><div class="route-locations"><strong>${route.from}</strong><span class="arrow">→</span><strong>${route.to}</strong></div></div>
           <div class="bus-list"><div class="bus-list-head"><span>直達候選路線</span><span>${route.buses.length} 條</span></div>${rows || '<div class="empty">目前找不到符合的直達路線。</div>'}</div>
+          </div>
         </article>`;
       }).join('');
+      container.querySelectorAll('[data-collapse]').forEach((button) => button.addEventListener('click', () => {
+        if (collapsedTrips.has(button.dataset.collapse)) collapsedTrips.delete(button.dataset.collapse);
+        else collapsedTrips.add(button.dataset.collapse);
+        render();
+      }));
       container.querySelectorAll('[data-trip]').forEach((button) => button.addEventListener('click', () => {
         sessionStorage.setItem(`direction-${button.dataset.trip}`, button.dataset.direction);
         render();
