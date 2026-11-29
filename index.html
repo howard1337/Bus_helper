@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f3ed">
+  <title>搭哪班？｜西湖公車小幫手</title>
+  <style>
+    :root { color-scheme: light; --ink:#182b27; --muted:#71817a; --paper:#f5f3ed; --card:#fffefa; --line:#e7e4da; --green:#1f694f; --lime:#d5ef8a; --orange:#ea754d; }
+    * { box-sizing:border-box }
+    body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.45 system-ui,-apple-system,"Noto Sans TC",sans-serif; }
+    .shell { width:min(100%,720px); margin:0 auto; padding:22px 18px calc(36px + env(safe-area-inset-bottom)); }
+    header { display:flex; justify-content:space-between; align-items:center; margin:4px 2px 28px; }
+    .brand { font-size:14px; font-weight:800; letter-spacing:.09em; color:var(--green); }
+    .header-actions { display:flex; align-items:center; gap:8px; }
+    .live-pill { display:flex; align-items:center; gap:7px; border:1px solid #c9d8cc; border-radius:99px; padding:7px 11px; background:#fafff3; color:#416352; font-size:12px; font-weight:650; }
+    .dot { width:7px; height:7px; background:#48a56e; border-radius:50%; box-shadow:0 0 0 3px #e3f2df; }
+    .settings-button,.refresh-button { border:1px solid var(--line); border-radius:99px; padding:8px 11px; background:var(--card); color:var(--ink); font:inherit; font-size:12px; font-weight:700; cursor:pointer; }
+    .eyebrow { font-size:12px; font-weight:750; letter-spacing:.12em; color:var(--orange); text-transform:uppercase; }
+    h1 { font-size:clamp(30px,8vw,48px); line-height:1.12; letter-spacing:-.045em; margin:8px 0 10px; }
+    .intro { margin:0; color:var(--muted); font-size:15px; }
+    .origin { display:flex; align-items:center; gap:12px; margin:22px 0 20px; padding:13px 15px; border-radius:16px; background:#e7eee4; font-weight:700; }
+    .origin-icon { display:grid; place-items:center; width:34px; height:34px; border-radius:11px; background:#fffefa; color:var(--green); }
+    .origin small { display:block; color:var(--muted); font-size:12px; font-weight:500; }
+    .section-head { display:flex; justify-content:space-between; align-items:end; margin:25px 2px 10px; }
+    .section-head h2 { font-size:15px; margin:0; }
+    .section-head span { font-size:12px; color:var(--muted); }
+    .trips { display:grid; gap:12px; }
+    .trip { overflow:hidden; background:var(--card); border:1px solid var(--line); border-radius:20px; box-shadow:0 3px 12px #263b2910; }
+    .trip-top { padding:17px 17px 12px; display:flex; justify-content:space-between; gap:10px; align-items:flex-start; }
+    .trip-title { font-size:18px; font-weight:800; letter-spacing:-.02em; }
+    .trip-subtitle { margin-top:3px; color:var(--muted); font-size:12px; }
+    .place-icon { width:38px; height:38px; border-radius:13px; display:grid; place-items:center; flex:none; background:#f1f3e7; color:#547448; font-size:18px; }
+    .direction-switch { margin:0 17px 12px; display:flex; background:#f0efe9; border-radius:12px; padding:3px; }
+    .direction-switch button { flex:1; border:0; border-radius:9px; padding:9px 8px; background:transparent; color:#66756f; font:inherit; font-size:13px; font-weight:700; cursor:pointer; }
+    .direction-switch button[aria-pressed="true"] { color:var(--ink); background:white; box-shadow:0 1px 4px #20332918; }
+    .search-route { margin:0 17px 15px; padding:11px 12px; display:flex; align-items:center; justify-content:space-between; background:#f8f7f1; border-radius:12px; }
+    .route-locations { font-size:12px; color:#5d7068; }
+    .route-locations strong { color:var(--ink); font-size:14px; }
+    .arrow { color:#9aa79e; padding:0 6px; }
+    .bus-list { padding:0 17px 17px; }
+    .bus-list-head { display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--muted); margin-bottom:7px; }
+    .bus-row { display:grid; grid-template-columns:54px minmax(0,1fr) auto; grid-template-rows:auto auto; align-items:center; column-gap:10px; row-gap:5px; min-height:64px; border-top:1px solid var(--line); padding:8px 0; }
+    .line-badge { min-width:54px; text-align:center; padding:7px 8px; border-radius:10px; background:#e8f1e8; color:#205a43; font-size:14px; font-weight:850; }
+    .line-badge { grid-column:1; grid-row:1 / span 2; }
+    .bus-info { min-width:0; grid-column:2; grid-row:1; }
+    .bus-stop { font-size:13px; font-weight:700; }
+    .walk { color:var(--muted); font-size:11px; margin-top:2px; }
+    .arrival { display:block; padding:7px 9px; border:1px solid #cbd8ce; border-radius:10px; color:var(--green); text-decoration:none; font-size:11px; font-weight:750; white-space:nowrap; }
+    .watch-button { border:1px solid var(--line); border-radius:10px; padding:7px 9px; background:white; color:#738079; font:inherit; font-size:11px; font-weight:750; white-space:nowrap; cursor:pointer; }
+    .watch-button[aria-pressed="true"] { background:#eaf3e8; border-color:#c2d5c2; color:var(--green); }
+    .watch-button { grid-column:2; grid-row:2; justify-self:start; }
+    .arrival { grid-column:3; grid-row:2; justify-self:end; }
+    .eta { grid-column:3; grid-row:1; color:var(--green); font-size:13px; font-weight:850; min-width:62px; text-align:right; }
+    .eta.pending,.eta.error { color:#9b6a40; font-size:11px; font-weight:700; }
+    .refresh-bar { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:0 0 18px; padding:12px 14px; border-radius:14px; background:#fffefa; border:1px solid var(--line); font-size:12px; color:var(--muted); }
+    .refresh-bar strong { color:var(--ink); }
+    .api-modal { position:fixed; inset:0; z-index:5; display:none; align-items:center; justify-content:center; padding:18px; background:#10241fb8; }
+    .api-modal.open { display:flex; }
+    .api-card { width:min(100%,440px); padding:22px; background:var(--card); border-radius:22px; box-shadow:0 20px 70px #10241f45; }
+    .api-card h2 { margin:0 0 6px; font-size:22px; }
+    .api-card p { margin:0 0 16px; color:var(--muted); font-size:13px; }
+    .api-card label { display:block; margin:12px 0 5px; font-size:12px; font-weight:750; }
+    .api-card input { width:100%; border:1px solid var(--line); border-radius:11px; padding:12px; color:var(--ink); background:white; font:inherit; }
+    .modal-actions { display:flex; gap:8px; margin-top:18px; }
+    .modal-actions button { flex:1; border:0; border-radius:11px; padding:12px; background:#e9eee5; color:var(--ink); font:inherit; font-weight:750; cursor:pointer; }
+    .modal-actions button.primary { background:var(--green); color:white; }
+    .modal-error { min-height:18px; margin-top:8px; color:#a34030; font-size:12px; }
+    .empty { border-top:1px solid var(--line); padding:16px 0 4px; color:var(--muted); font-size:13px; }
+    .note { margin:16px 2px; padding:14px 15px; border-radius:15px; background:#fff4e8; color:#705b40; font-size:12px; }
+    .note strong { color:#533f2a; }
+    .source { margin:18px 2px 0; color:#89948d; font-size:11px; }
+    .source a { color:#5c7666; }
+    @media (min-width:640px) { .shell { padding-top:34px; } .trips { grid-template-columns:1fr 1fr; } .trip:last-child { grid-column:1 / -1; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brand">西湖公車小幫手</div>
+      <div class="header-actions"><div class="live-pill"><span class="dot"></span>10 秒更新</div><button id="settings-open" class="settings-button" type="button">連接資料</button></div>
+    </header>
+    <div class="eyebrow">YOUR BUS, RIGHT NOW</div>
+    <h1>現在去哪裡？</h1>
+    <p class="intro">挑目的地，看看有哪些直達公車可搭。</p>
+    <div class="origin"><span class="origin-icon">M</span><div>捷運西湖站<small>起點附近站牌 · 目的地步行約 10 分鐘內</small></div></div>
+    <div class="refresh-bar"><span id="refresh-status"><strong>尚未連接即時資料</strong> · 選擇「追蹤」並設定資料連線</span><button id="refresh-now" class="refresh-button" type="button">立即更新</button></div>
+    <div class="section-head"><h2>常用路線</h2><span>只輪詢你追蹤的路線號碼</span></div>
+    <section id="trips" class="trips" aria-label="常用路線"></section>
+    <aside class="note"><strong>每 10 秒查詢一次你追蹤的公車路線。</strong> 這是輪詢頻率；TDX 的資料更新可能慢於輪詢，因此新一輪結果不一定每次都變。到站時間仍是預估值，並受車機回報與路況影響。</aside>
+    <p class="source">資料參考：<a href="https://tdx.transportdata.tw/" target="_blank" rel="noreferrer">交通部 TDX</a>、<a href="https://ebus.gov.taipei/" target="_blank" rel="noreferrer">大臺北公車</a>、<a href="https://www.ikea.com.tw/zh/store/nei-hu/info" target="_blank" rel="noreferrer">IKEA 內湖店交通資訊</a>。</p>
+  </main>
+  <div id="api-modal" class="api-modal" role="dialog" aria-modal="true" aria-labelledby="api-title">
+    <form id="api-form" class="api-card">
+      <h2 id="api-title">連接 TDX 公車動態</h2>
+      <p>輸入自己的 TDX Client ID 和 Client Secret。金鑰只在這個分頁記憶體使用，不會寫入檔案或瀏覽器儲存空間。</p>
+      <label for="client-id">Client ID</label><input id="client-id" autocomplete="off" required>
+      <label for="client-secret">Client Secret</label><input id="client-secret" type="password" autocomplete="new-password" required>
+      <div class="modal-error" id="api-error" aria-live="polite"></div>
+      <div class="modal-actions"><button id="settings-cancel" type="button">取消</button><button class="primary" type="submit">連線並更新</button></div>
+      <p style="margin:14px 0 0">還沒有金鑰？<a href="https://tdx.transportdata.tw/" target="_blank" rel="noreferrer">到 TDX 註冊並建立 API 金鑰</a>。</p>
+    </form>
+  </div>
+  <script>
+    const API = 'https://tdx.transportdata.tw/api/basic/v2/Bus';
+    const TOKEN_URL = 'https://tdx.transportdata.tw/auth/realms/TDXConnect/protocol/openid-connect/token';
+    const POLL_MS = 10_000;
+    const WATCH_KEY = 'xihu-bus-watch-v1';
+    const trips = [
+      {
+        id: 'miramar', title: '美麗華', subtitle: '美麗華百樂園', icon: '✦',
+        directions: [
+          { from: '捷運西湖站', to: '美麗華', buses: [
+            { line:'28', fromStop:'捷運西湖站', toStop:'美麗華', walk:'站牌就在站旁' }, { line:'287區', fromStop:'捷運西湖站', toStop:'美麗華', walk:'站牌就在站旁' }, { line:'620', fromStop:'捷運西湖站', toStop:'美麗華', walk:'站牌就在站旁' }, { line:'內湖幹線', fromStop:'捷運西湖站', toStop:'美麗華', walk:'站牌就在站旁' }
+          ]},
+          { from: '美麗華', to: '捷運西湖站', buses: [
+            { line:'28', fromStop:'美麗華', toStop:'捷運西湖站', walk:'站牌就在站旁' }, { line:'287區', fromStop:'美麗華', toStop:'捷運西湖站', walk:'站牌就在站旁' }, { line:'620', fromStop:'美麗華', toStop:'捷運西湖站', walk:'站牌就在站旁' }, { line:'內湖幹線', fromStop:'美麗華', toStop:'捷運西湖站', walk:'站牌就在站旁' }
+          ]}
+        ]
+      },
+      {
+        id: 'ikea', title: 'IKEA 內湖店', subtitle: '舊宗路一段 128 號', icon: '⌂',
+        directions: [
+          { from: '捷運西湖站附近', to: 'IKEA 內湖店', buses: [
+            { line:'552', fromStop:'西湖圖書館(湖光教會)', toStop:'新湖一路口', walk:'步行約 8 分鐘至上車站' }, { line:'950', fromStop:'捷運西湖站', toStop:'新湖一路口', walk:'站牌就在站旁' }
+          ]},
+          { from: 'IKEA 內湖店', to: '捷運西湖站附近', buses: [
+            { line:'552', fromStop:'新湖一路口', toStop:'西湖圖書館(湖光教會)', walk:'下車後步行約 8 分鐘' }, { line:'950', fromStop:'新湖一路口', toStop:'捷運西湖站', walk:'下車即到捷運站' }
+          ]}
+        ]
+      },
+      {
+        id: 'ruiguang', title: '瑞光路站', subtitle: '瑞光路沿線', icon: '↗',
+        directions: [
+          { from: '捷運西湖站附近', to: '瑞光路站', buses: [
+            { line:'552', fromStop:'西湖圖書館(湖光教會)', toStop:'瑞光路', walk:'步行約 8 分鐘至上車站' }, { line:'950', fromStop:'捷運西湖站', toStop:'瑞光路', walk:'站牌就在站旁' }, { line:'藍26', fromStop:'捷運西湖站', toStop:'瑞光路', walk:'站牌就在站旁' }, { line:'內湖幹線', fromStop:'捷運西湖站', toStop:'瑞光路', walk:'站牌就在站旁' }
+          ]},
+          { from: '瑞光路站', to: '捷運西湖站附近', buses: [
+            { line:'552', fromStop:'瑞光路', toStop:'西湖圖書館(湖光教會)', walk:'下車後步行約 8 分鐘' }, { line:'950', fromStop:'瑞光路', toStop:'捷運西湖站', walk:'下車即到捷運站' }, { line:'藍26', fromStop:'瑞光路', toStop:'捷運西湖站', walk:'下車即到捷運站' }, { line:'內湖幹線', fromStop:'瑞光路', toStop:'捷運西湖站', walk:'下車即到捷運站' }
+          ]}
+        ]
+      }
+    ];
+    const container = document.querySelector('#trips');
+    const modal = document.querySelector('#api-modal');
+    const refreshStatus = document.querySelector('#refresh-status');
+    const etaState = new Map();
+    const routePatterns = new Map();
+    let credentials = null;
+    let accessToken = null;
+    let tokenExpiresAt = 0;
+    let pollTimer = null;
+    let polling = false;
+    let pollRequested = false;
+    let lastPollAt = 0;
+    const zh = (value) => typeof value === 'string' ? value : (value?.Zh_tw ?? value?.En ?? '');
+    const safe = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const selectionKey = (trip, direction, bus) => `${trip.id}|${direction}|${bus.line}|${bus.fromStop}|${bus.toStop}`;
+    const readWatches = () => { try { return new Set(JSON.parse(localStorage.getItem(WATCH_KEY) || '[]')); } catch { return new Set(); } };
+    const watches = readWatches();
+    const dirIndex = (trip) => Number(sessionStorage.getItem(`direction-${trip.id}`) || 0);
+    const allWatchers = () => trips.flatMap((trip) => trip.directions.flatMap((route,direction) =>
+      route.buses.filter((bus) => watches.has(selectionKey(trip, direction, bus))).map((bus) => ({trip, direction, bus, key:selectionKey(trip,direction,bus)}))
+    ));
+    const formatArrival = (state) => {
+      if (!state) return {main:'未追蹤', sub:''};
+      if (state.kind === 'loading') return {main:'查詢中', sub:''};
+      if (state.kind === 'error') return {main:'資料暫失', sub:state.detail || ''};
+      if (state.kind === 'eta') return {main:state.seconds < 60 ? '進站中' : `約 ${Math.ceil(state.seconds / 60)} 分`, sub:`更新 ${state.updated}`};
+      return {main:state.label || '目前無預估', sub:`更新 ${state.updated || ''}`};
+    };
+    function render() {
+      container.innerHTML = trips.map((trip) => {
+        const selected = dirIndex(trip);
+        const route = trip.directions[selected];
+        const sortedBuses = [...route.buses].sort((a,b) => {
+          const wa = watches.has(selectionKey(trip,selected,a)); const wb = watches.has(selectionKey(trip,selected,b));
+          if (wa !== wb) return wa ? -1 : 1;
+          const ea = etaState.get(selectionKey(trip,selected,a)); const eb = etaState.get(selectionKey(trip,selected,b));
+          return (ea?.kind === 'eta' ? ea.seconds : Infinity) - (eb?.kind === 'eta' ? eb.seconds : Infinity);
+        });
+        const rows = sortedBuses.map((bus) => {
+          const key = selectionKey(trip,selected,bus); const watching = watches.has(key); const arrival = formatArrival(etaState.get(key));
+          return `
+          <div class="bus-row">
+            <span class="line-badge">${safe(bus.line)}</span>
+            <div class="bus-info"><div class="bus-stop">${safe(bus.fromStop)} → ${safe(bus.toStop)}</div><div class="walk">${safe(bus.walk)}${watching && arrival.sub ? ` · ${safe(arrival.sub)}` : ''}</div></div>
+            <div class="eta ${watching && ['loading','error'].includes(etaState.get(key)?.kind) ? etaState.get(key).kind : ''}">${safe(watching ? arrival.main : '—')}</div>
+            <button class="watch-button" type="button" data-watch="${safe(key)}" aria-pressed="${watching}">${watching ? '追蹤中' : '追蹤'}</button>
+            <a class="arrival" href="https://atis.taipei.gov.tw/aspx/businfomation/presentinfo.aspx?ddlName=${encodeURIComponent(bus.line)}&lang=zh-Hant-TW&region=1" target="_blank" rel="noreferrer" aria-label="在台北市官方頁面查看 ${safe(bus.line)} 動態">官方 ↗</a>
+          </div>`;
+        }).join('');
+        return `<article class="trip">
+          <div class="trip-top"><div><div class="trip-title">${trip.title}</div><div class="trip-subtitle">${trip.subtitle}</div></div><div class="place-icon">${trip.icon}</div></div>
+          <div class="direction-switch" role="group" aria-label="選擇 ${trip.title} 方向">
+            <button type="button" data-trip="${trip.id}" data-direction="0" aria-pressed="${selected === 0}">去程　→</button>
+            <button type="button" data-trip="${trip.id}" data-direction="1" aria-pressed="${selected === 1}">←　回程</button>
+          </div>
+          <div class="search-route"><div class="route-locations"><strong>${route.from}</strong><span class="arrow">→</span><strong>${route.to}</strong></div></div>
+          <div class="bus-list"><div class="bus-list-head"><span>直達候選路線</span><span>${route.buses.length} 條</span></div>${rows || '<div class="empty">目前找不到符合的直達路線。</div>'}</div>
+        </article>`;
+      }).join('');
+      container.querySelectorAll('[data-trip]').forEach((button) => button.addEventListener('click', () => {
+        sessionStorage.setItem(`direction-${button.dataset.trip}`, button.dataset.direction);
+        render();
+      }));
+      container.querySelectorAll('[data-watch]').forEach((button) => button.addEventListener('click', () => {
+        const key = button.dataset.watch;
+        if (watches.has(key)) watches.delete(key); else watches.add(key);
+        localStorage.setItem(WATCH_KEY, JSON.stringify([...watches]));
+        render(); updateStatus();
+        if (watches.size && !credentials) openModal();
+        if (credentials) schedulePoll(0);
+      }));
+    }
+    function openModal() { modal.classList.add('open'); document.querySelector('#api-error').textContent = ''; }
+    function closeModal() { modal.classList.remove('open'); document.querySelector('#api-form').reset(); }
+    function updateStatus(message) {
+      if (message) { refreshStatus.innerHTML = message; return; }
+      const count = allWatchers().length;
+      if (!count) refreshStatus.innerHTML = credentials ? '<strong>已連線</strong> · 選擇想追蹤的路線號碼' : '<strong>尚未追蹤路線</strong> · 點選路線旁的「追蹤」';
+      else if (!credentials) refreshStatus.innerHTML = `<strong>已選 ${count} 個方向</strong> · 連接 TDX 後開始每 10 秒更新`;
+      else refreshStatus.innerHTML = `<strong>每 10 秒更新 ${new Set(allWatchers().map(x=>x.bus.line)).size} 條路線</strong> · ${lastPollAt ? `上次查詢 ${new Date(lastPollAt).toLocaleTimeString('zh-TW',{hour12:false})}` : '準備查詢'}`;
+    }
+    async function getToken(force = false) {
+      if (!credentials) throw new Error('請先輸入 TDX 金鑰。');
+      if (!force && accessToken && Date.now() < tokenExpiresAt - 60_000) return accessToken;
+      const body = new URLSearchParams({grant_type:'client_credentials',client_id:credentials.id,client_secret:credentials.secret});
+      const response = await fetch(TOKEN_URL, {method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body});
+      if (!response.ok) throw new Error(response.status === 401 ? 'Client ID 或 Secret 不正確。' : `取得授權失敗（${response.status}）。`);
+      const payload = await response.json(); accessToken = payload.access_token; tokenExpiresAt = Date.now() + (payload.expires_in || 86400) * 1000;
+      return accessToken;
+    }
+    async function apiJson(path, retried = false) {
+      const token = await getToken();
+      const response = await fetch(`${API}${path}${path.includes('?') ? '&' : '?'}$format=JSON`, {headers:{Authorization:`Bearer ${token}`},cache:'no-store'});
+      if (response.status === 401 && !retried) { await getToken(true); return apiJson(path,true); }
+      if (!response.ok) throw new Error(`TDX 查詢失敗（${response.status}）。`);
+      return response.json();
+    }
+    function getRouteName(record) { return zh(record.RouteName); }
+    async function getPatterns(line) {
+      if (!routePatterns.has(line)) {
+        const records = await apiJson(`/StopOfRoute/City/Taipei/${encodeURIComponent(line)}`);
+        routePatterns.set(line, records.filter((record) => getRouteName(record) === line));
+      }
+      return routePatterns.get(line);
+    }
+    function bestEstimate(watcher, patterns, estimates, updated) {
+      const candidates = [];
+      for (const pattern of patterns) {
+        const stops = pattern.Stops || [];
+        const fromIndexes = stops.map((stop,index) => zh(stop.StopName) === watcher.bus.fromStop ? index : -1).filter((x) => x >= 0);
+        const toIndexes = stops.map((stop,index) => zh(stop.StopName) === watcher.bus.toStop ? index : -1).filter((x) => x >= 0);
+        if (!fromIndexes.length || !toIndexes.some((to) => fromIndexes.some((from) => from < to))) continue;
+        const origin = stops.find((stop,index) => fromIndexes.includes(index) && toIndexes.some((to) => index < to));
+        const match = estimates.filter((item) => item.RouteUID === pattern.RouteUID && item.StopUID === origin?.StopUID && Number(item.Direction) === Number(pattern.Direction));
+        for (const item of match) {
+          const hasEstimate = item.EstimateTime !== null && item.EstimateTime !== undefined && String(item.EstimateTime).trim() !== '';
+          const seconds = Number(item.EstimateTime);
+          if (hasEstimate && Number.isFinite(seconds) && seconds >= 0) candidates.push({kind:'eta',seconds,updated});
+          else candidates.push({kind:'status',label:statusLabel(item),updated});
+        }
+      }
+      return candidates.filter((x) => x.kind === 'eta').sort((a,b) => a.seconds - b.seconds)[0] || candidates[0] || {kind:'status',label:'目前無即時預估',updated};
+    }
+    function statusLabel(item) {
+      const code = Number(item.StopStatus); const estimate = Number(item.EstimateTime);
+      if (code === 1 || estimate === -1) return '尚未發車';
+      if (code === 2 || estimate === -2) return '交管不停靠';
+      if (code === 3 || estimate === -3) return '末班車已過';
+      if (code === 4 || estimate === -4) return '今日未營運';
+      return '目前無即時預估';
+    }
+    async function pollOnce() {
+      if (polling) { pollRequested = true; return; }
+      if (document.hidden || !credentials) return;
+      const watchers = allWatchers();
+      if (!watchers.length) { updateStatus(); return; }
+      polling = true;
+      for (const watcher of watchers) etaState.set(watcher.key,{kind:'loading'});
+      render(); updateStatus('<strong>正在更新追蹤路線</strong> · 每 10 秒輪詢一次');
+      const uniqueLines = [...new Set(watchers.map((watcher) => watcher.bus.line))];
+      const results = await Promise.allSettled(uniqueLines.map(async (line) => {
+        const [patterns, estimates] = await Promise.all([
+          getPatterns(line),
+          apiJson(`/EstimatedTimeOfArrival/City/Taipei/${encodeURIComponent(line)}`)
+        ]);
+        return {line,patterns,estimates};
+      }));
+      const byLine = new Map();
+      results.forEach((result,index) => {
+        const line = uniqueLines[index];
+        if (result.status === 'fulfilled') byLine.set(line,result.value);
+        else byLine.set(line,{error:result.reason?.message || '查詢失敗'});
+      });
+      const updated = new Date().toLocaleTimeString('zh-TW',{hour12:false});
+      for (const watcher of watchers) {
+        const data = byLine.get(watcher.bus.line);
+        if (data?.error) etaState.set(watcher.key,{kind:'error',detail:data.error});
+        else etaState.set(watcher.key,bestEstimate(watcher,data.patterns,data.estimates,updated));
+      }
+      lastPollAt = Date.now(); polling = false; render(); updateStatus();
+      const delay = pollRequested ? 0 : POLL_MS; pollRequested = false; schedulePoll(delay);
+    }
+    function schedulePoll(delay = POLL_MS) {
+      clearTimeout(pollTimer); pollTimer = null;
+      if (document.hidden || !credentials || !allWatchers().length) { updateStatus(); return; }
+      if (delay === 0) { pollOnce(); return; }
+      pollTimer = setTimeout(pollOnce,delay);
+    }
+    document.querySelector('#settings-open').addEventListener('click',openModal);
+    document.querySelector('#settings-cancel').addEventListener('click',closeModal);
+    modal.addEventListener('click',(event) => { if (event.target === modal) closeModal(); });
+    document.querySelector('#refresh-now').addEventListener('click',() => credentials ? schedulePoll(0) : openModal());
+    document.querySelector('#api-form').addEventListener('submit',async (event) => {
+      event.preventDefault();
+      const error = document.querySelector('#api-error'); error.textContent = '正在驗證金鑰…';
+      credentials = {id:document.querySelector('#client-id').value.trim(),secret:document.querySelector('#client-secret').value};
+      accessToken = null; tokenExpiresAt = 0;
+      try { await getToken(true); closeModal(); updateStatus(); if (allWatchers().length) schedulePoll(0); }
+      catch (err) { credentials = null; error.textContent = err.message || '連線失敗。'; }
+    });
+    document.addEventListener('visibilitychange',() => {
+      if (document.hidden) { clearTimeout(pollTimer); pollTimer = null; }
+      else schedulePoll(0);
+    });
+    render();
+    updateStatus();
+  </script>
+</body>
+</html>
+
